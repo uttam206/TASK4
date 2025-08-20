@@ -1,0 +1,62 @@
+PostgreSQL Backup & Restore
+Full Backup (SQL Dump)
+# Backup command
+pg_dump -U postgres -F c -f /backups/mydb_full.dump mydb
+•	-U postgres → username
+•	-F c → custom format (recommended)
+•	-f → file path
+•	mydb → database name
+Full Restore
+# Restore command
+pg_restore -U postgres -d mydb_restored /backups/mydb_full.dump
+•	-d mydb_restored → new database where data will be restored
+________________________________________
+Physical Backup (Point-in-Time Recovery – optional advanced)
+pg_basebackup -D /backups/pg_base -Fp -Xs -P -U postgres
+This creates a physical copy of the entire DB cluster.
+________________________________________
+🔹 2. MySQL Backup & Restore
+Full Backup
+# Backup command
+mysqldump -u root -p mydb > /backups/mydb_full.sql
+Full Restore
+# Restore command
+mysql -u root -p mydb_restored < /backups/mydb_full.sql
+________________________________________
+🔹 3. Automation with Scripts
+PostgreSQL Backup Script (pg_backup_full.sh)
+#!/bin/bash
+DB_NAME=$1
+BACKUP_DIR="/backups/postgres/full"
+FILE_NAME="${DB_NAME}_$(date +%F_%H%M).dump"
+
+mkdir -p $BACKUP_DIR
+pg_dump -U postgres -F c -f $BACKUP_DIR/$FILE_NAME $DB_NAME
+
+echo "Backup completed: $BACKUP_DIR/$FILE_NAME"
+Usage:
+./pg_backup_full.sh mydb
+________________________________________
+MySQL Backup Script (mysql_backup_full.sh)
+#!/bin/bash
+DB_NAME=$1
+BACKUP_DIR="/backups/mysql/full"
+FILE_NAME="${DB_NAME}_$(date +%F_%H%M).sql.gz"
+
+mkdir -p $BACKUP_DIR
+mysqldump -u root -p$MYSQL_PWD $DB_NAME | gzip > $BACKUP_DIR/$FILE_NAME
+
+echo "Backup completed: $BACKUP_DIR/$FILE_NAME"
+Usage:
+export MYSQL_PWD="yourpassword"
+./mysql_backup_full.sh mydb
+________________________________________
+🔹 4. Restore from Backup
+•	PostgreSQL:
+pg_restore -U postgres -d restored_db /backups/postgres/full/mydb_2025-08-20_0900.dump
+•	MySQL:
+gunzip < /backups/mysql/full/mydb_2025-08-20_0900.sql.gz | mysql -u root -p restored_db
+________________________________________
+🔹 5. Automating with Cron (Daily Backup at 2 AM)
+0 2 * * * /usr/local/bin/pg_backup_full.sh mydb >> /var/log/pg_backup.log 2>&1
+15 2 * * * /usr/local/bin/mysql_backup_full.sh mydb >> 
